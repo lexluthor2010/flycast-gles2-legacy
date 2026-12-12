@@ -1,7 +1,278 @@
-# Flycast 2.7 with OpenGL ES 2.0 on Legacy Hardware
 # Flycast 2.7 com OpenGL ES 2.0 em Hardware Antigo
 
 **Português | English**
+
+---
+
+# 🇧🇷 Português
+
+## 1. Sobre o projeto
+
+Este projeto documenta a compilação, instalação e execução do emulador [Flycast](https://github.com/flyinghead/flycast), versão 2.7, utilizando OpenGL ES 2.0 em um notebook antigo equipado com GPU Intel GMA 4500M.
+
+O objetivo é demonstrar uma alternativa para computadores que possuem limitações na implementação tradicional do OpenGL, mas oferecem suporte a OpenGL ES 2.0.
+
+**Importante:** este documento descreve um experimento realizado em hardware e software específicos. Os resultados podem variar conforme o computador, o driver gráfico e o sistema operacional.
+
+## 2. Hardware utilizado
+
+| Componente | Especificação |
+|---|---|
+| Notebook | Semp Toshiba STI IS 1412 |
+| Placa-mãe | R40IIx Rev. 0.2 |
+| Chipset físico | Intel GL40 |
+| Processador | Intel Pentium Dual-Core T4300 |
+| Frequência | 2,10 GHz |
+| Núcleos / threads | 2 / 2 |
+| Memória RAM | 4 GB |
+| Armazenamento | SSD |
+| GPU | Intel GMA 4500M |
+| Sistema operacional | Mageia 10 x86_64 |
+| Driver gráfico | Mesa / Crocus |
+
+## 3. Recursos gráficos
+
+Recursos observados no computador utilizado:
+
+- OpenGL 2.1.
+- OpenGL ES 2.0.
+- GLSL 1.20.
+- GLSL ES 1.0.16.
+- Renderização direta com aceleração de hardware.
+
+O objetivo foi utilizar o caminho de renderização GLES2 do Flycast, em vez de depender de recursos mais recentes do OpenGL tradicional.
+
+## 4. Obtenção do código-fonte
+
+Foi utilizada a versão 2.7 do Flycast:
+
+```bash
+mkdir -p ~/projetos
+cd ~/projetos
+
+git clone --branch v2.7 --depth 1 --recurse-submodules \
+  https://github.com/flyinghead/flycast.git flycast-gles2
+
+cd flycast-gles2
+```
+
+Verificação da versão:
+
+```bash
+git describe --tags --always
+```
+
+Saída esperada:
+
+```text
+v2.7
+```
+
+## 5. Configuração da compilação
+
+Foi utilizada a seguinte configuração CMake:
+
+```bash
+cmake -S . -B build-gles2 \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DUSE_GLES2=ON \
+  -DUSE_OPENGL=ON \
+  -DUSE_VULKAN=OFF \
+  -DUSE_HOST_SDL=ON
+```
+
+Principais opções:
+
+- `USE_GLES2=ON`: habilita o caminho de renderização OpenGL ES 2.0.
+- `USE_OPENGL=ON`: habilita o suporte ao renderizador OpenGL.
+- `USE_VULKAN=OFF`: desabilita Vulkan.
+- `USE_HOST_SDL=ON`: utiliza SDL como plataforma de execução.
+
+## 6. Compilação
+
+Como o computador possui 4 GB de RAM, a compilação foi realizada utilizando dois processos paralelos:
+
+```bash
+cmake --build build-gles2 --target flycast -j2
+```
+
+A compilação foi concluída com sucesso.
+
+## 7. Problema específico com librhash
+
+Durante os testes de configuração, foi identificado um problema de compatibilidade de instruções do processador com uma versão do pacote `lib64rhash1` do Mageia.
+
+A versão anterior utilizava instruções SSE4.1, que não são suportadas pelo Pentium Dual-Core T4300.
+
+A solução encontrada nesse ambiente foi instalar a revisão corrigida do pacote:
+
+```text
+lib64rhash1-1.4.6-2.mga10
+```
+
+Essa revisão desabilitou as extensões SSE problemáticas.
+
+**Observação:** essa solução é específica do ambiente Mageia testado e não representa uma dependência universal do Flycast.
+
+## 8. Execução e verificação do renderizador
+
+Após a compilação:
+
+```bash
+./build-gles2/flycast
+```
+
+O programa iniciou corretamente e apresentou:
+
+```text
+OpenGL ES version 2.0
+Vendor 'Intel'
+Renderer 'Mesa Mobile Intel® GM45 Express Chipset (CTG)'
+Version 'OpenGL ES 2.0 Mesa 26.2.8'
+```
+
+Essa saída confirma a criação de um contexto OpenGL ES 2.0 no equipamento testado.
+
+A identificação apresentada pelo Mesa corresponde ao nome informado pelo renderizador gráfico. O chipset físico do notebook é Intel GL40.
+
+## 9. Instalação nativa
+
+A instalação foi realizada no diretório pessoal:
+
+```bash
+cmake --install build-gles2 --prefix "$HOME/.local"
+```
+
+Executável instalado:
+
+```text
+~/.local/bin/flycast
+```
+
+O processo também instalou o lançador do menu de aplicativos, ícones, arquivos de metadados e documentação.
+
+## 10. Ajuste do tamanho da janela
+
+O arquivo de configuração utilizado é:
+
+```text
+~/.config/flycast/emu.cfg
+```
+
+Configuração testada:
+
+```ini
+[window]
+fullscreen = no
+height = 480
+left = 219
+maximized = no
+top = 282
+width = 640
+```
+
+Essa configuração inicia o emulador em uma janela de 640 × 480 pixels.
+
+A tecla F11 permite alternar entre janela e tela cheia.
+
+## 11. Testes realizados
+
+Foram testados 28 jogos de Dreamcast no equipamento descrito neste documento.
+
+### Lista de jogos
+
+1. 90 Minutes - Sega Championship Football (Europe) (EnFrDeEsIt)
+2. Capcom vs. SNK - Millennium Fight 2000 (Japan) (Rev A)
+3. Crazy Taxi (USA)
+4. Crazy Taxi 2 (USA)
+5. Dino Crisis (USA)
+6. Dead or Alive 2 (USA)
+7. F1 World Grand Prix (USA) (EnFrDeEs)
+8. Fatal Fury - Mark of the Wolves (USA)
+9. Fighting Force 2 (USA) (Rev A)
+10. King of Fighters 2000 The (Japan)
+11. King of Fighters 2001 The (Japan)
+12. King of Fighters 2002 The (Japan) (EnJa)
+13. King of Fighters The - Dream Match 1999 (USA) (EnJaEsPt)
+14. King of Fighters The - Evolution (USA) (EnJaEsPt)
+15. Legacy of Kain - Soul Reaver (USA)
+16. Marvel vs. Capcom 2 - New Age of Heroes (Europe)
+17. Marvel vs. Capcom - Clash of Super Heroes (USA)
+18. Resident Evil 2 (USA)
+19. Sega GT (USA)
+20. Sega Rally 2
+21. Sonic Adventure (USA)
+22. Sonic Adventure 2 (USA)
+23. Spider-Man (USA)
+24. Street Fighter Alpha 3 (USA)
+25. Tony Hawk's Pro Skater 2 (USA)
+26. Tomb Raider Chronicles (USA)
+27. UEFA Dream Soccer (Europe) (EnFrDeEs)
+28. Vigilante 8 - 2nd Offense (USA)
+
+### Resultados observados
+
+- A interface gráfica iniciou corretamente.
+- O renderizador OpenGL ES 2.0 foi inicializado.
+- Não foram observadas distorções gráficas ou elementos visuais ausentes nos jogos testados.
+- A maioria dos jogos apresentou funcionamento satisfatório.
+- Vigilante 8 - 2nd Offense apresentou gráficos muito bons durante os testes.
+- Alguns jogos apresentaram pequenas alterações na qualidade do áudio ou atraso na reprodução.
+- Crazy Taxi, Dead or Alive 2 e Sega Rally 2 apresentaram desempenho mais lento.
+- Nos demais jogos, o desempenho foi considerado satisfatório durante os testes realizados.
+
+As limitações de desempenho podem estar relacionadas à capacidade do processador T4300, mas ainda seriam necessários testes específicos de utilização da CPU e de estabilidade da taxa de quadros para confirmar essa hipótese.
+
+### Controle
+
+Foi utilizado um adaptador USB Dual PSX, reconhecido pelo sistema como:
+
+```text
+ShanWan Twin USB Joystick
+```
+
+O controle foi reconhecido pelo SDL e funcionou nos jogos testados.
+
+Entretanto, foi necessário realizar uma configuração manual adicional:
+
+- Os comandos L e R do controle de Dreamcast precisaram ser associados manualmente aos botões L1 e R1 do controle PlayStation.
+- A configuração automática do controle não associou esses dois botões.
+- Alguns jogos exigem o uso do analógico, mas o funcionamento dos direcionais analógicos do adaptador não foi consistente em todos os testes.
+
+Portanto, o reconhecimento do controle pelo sistema não garante que todos os botões e eixos estejam configurados automaticamente no emulador.
+
+### BIOS e inicialização
+
+O jogo Marvel vs. Capcom 2 foi iniciado utilizando REIOS, sem necessidade de uma BIOS externa.
+
+Mensagem observada:
+
+```text
+Did not load BIOS, using reios
+REIOS: Booting up
+```
+
+### Limitações dos testes
+
+Os resultados apresentados correspondem ao equipamento e aos jogos testados. Não representam uma garantia de compatibilidade com toda a biblioteca de Dreamcast, Naomi ou Atomiswave.
+
+Também não foram realizados benchmarks sistemáticos de desempenho.
+
+## 12. Conclusão
+
+Foi possível compilar, instalar e executar o Flycast 2.7 nativamente no Mageia 10, utilizando OpenGL ES 2.0 em um computador cuja implementação tradicional de OpenGL é limitada à versão 2.1.
+
+Os testes demonstraram que o caminho GLES2 permite executar jogos de Dreamcast nesse hardware antigo, com resultados satisfatórios em boa parte dos títulos avaliados.
+
+As principais limitações observadas estão relacionadas ao desempenho em alguns jogos, ao áudio em determinadas situações e à configuração dos controles analógicos.
+
+O resultado demonstra que vale a pena investigar caminhos alternativos de renderização antes de descartar computadores antigos devido às limitações de versões do OpenGL.
+
+## Créditos
+
+- [Flycast](https://github.com/flyinghead/flycast)
+- [Mageia Linux](https://www.mageia.org/)
+- [Mesa 3D](https://mesa3d.org/)
 
 ---
 
@@ -9,11 +280,11 @@
 
 ## 1. About this project
 
-This project documents the compilation and execution of [Flycast](https://github.com/flyinghead/flycast), version 2.7, using OpenGL ES 2.0 on an older laptop equipped with an Intel GMA 4500M GPU.
+This project documents the compilation, installation, and execution of [Flycast](https://github.com/flyinghead/flycast), version 2.7, using OpenGL ES 2.0 on an older laptop equipped with an Intel GMA 4500M GPU.
 
 The goal is to demonstrate an alternative for computers with limitations in their traditional OpenGL implementation but with OpenGL ES 2.0 support.
 
-**Important:** This document describes an experiment and a procedure tested on specific hardware. Results may vary depending on the computer, graphics driver, and operating system.
+**Important:** this document describes an experiment performed on specific hardware and software. Results may vary depending on the computer, graphics driver, and operating system.
 
 ## 2. Test hardware
 
@@ -21,7 +292,7 @@ The goal is to demonstrate an alternative for computers with limitations in thei
 |---|---|
 | Laptop | Semp Toshiba STI IS 1412 |
 | Motherboard | R40IIx Rev. 0.2 |
-| Chipset | Intel GL40 |
+| Physical chipset | Intel GL40 |
 | Processor | Intel Pentium Dual-Core T4300 |
 | Frequency | 2.10 GHz |
 | Cores / threads | 2 / 2 |
@@ -178,24 +449,94 @@ F11 switches between windowed and fullscreen modes.
 
 ## 11. Tests performed
 
-Marvel vs. Capcom 2 was used for testing.
+A total of 28 Dreamcast games were tested on the hardware described in this document.
 
-Observed results:
+### Game list
 
-- Graphical interface started successfully.
-- OpenGL ES 2.0 renderer initialized.
-- Game image displayed correctly.
-- Audio working.
-- USB controller recognized and working.
-- Game started using REIOS, without an external BIOS.
+1. 90 Minutes - Sega Championship Football (Europe) (EnFrDeEsIt)
+2. Capcom vs. SNK - Millennium Fight 2000 (Japan) (Rev A)
+3. Crazy Taxi (USA)
+4. Crazy Taxi 2 (USA)
+5. Dino Crisis (USA)
+6. Dead or Alive 2 (USA)
+7. F1 World Grand Prix (USA) (EnFrDeEs)
+8. Fatal Fury - Mark of the Wolves (USA)
+9. Fighting Force 2 (USA) (Rev A)
+10. King of Fighters 2000 The (Japan)
+11. King of Fighters 2001 The (Japan)
+12. King of Fighters 2002 The (Japan) (EnJa)
+13. King of Fighters The - Dream Match 1999 (USA) (EnJaEsPt)
+14. King of Fighters The - Evolution (USA) (EnJaEsPt)
+15. Legacy of Kain - Soul Reaver (USA)
+16. Marvel vs. Capcom 2 - New Age of Heroes (Europe)
+17. Marvel vs. Capcom - Clash of Super Heroes (USA)
+18. Resident Evil 2 (USA)
+19. Sega GT (USA)
+20. Sega Rally 2
+21. Sonic Adventure (USA)
+22. Sonic Adventure 2 (USA)
+23. Spider-Man (USA)
+24. Street Fighter Alpha 3 (USA)
+25. Tony Hawk's Pro Skater 2 (USA)
+26. Tomb Raider Chronicles (USA)
+27. UEFA Dream Soccer (Europe) (EnFrDeEs)
+28. Vigilante 8 - 2nd Offense (USA)
 
-Controller used: USB Dual PSX adapter, recognized by the system as ShanWan Twin USB Joystick.
+### Observed results
 
-**Testing limitation:** successful operation was confirmed with this game and this computer. Not all Dreamcast, Naomi, and Atomiswave games were tested.
+- The graphical interface started correctly.
+- The OpenGL ES 2.0 renderer initialized successfully.
+- No graphical distortions or missing visual elements were observed in the tested games.
+- Most games performed satisfactorily.
+- Vigilante 8 - 2nd Offense displayed very good graphics during testing.
+- Some games showed minor audio quality issues or playback delays.
+- Crazy Taxi, Dead or Alive 2, and Sega Rally 2 showed slower performance.
+- Performance was considered satisfactory in the other tested games.
+
+The performance limitations may be related to the processing power of the T4300 CPU. However, specific CPU usage and frame-rate measurements would be needed to confirm this hypothesis.
+
+### Controller
+
+A USB Dual PSX adapter was used and recognized by the system as:
+
+```text
+ShanWan Twin USB Joystick
+```
+
+The controller was recognized by SDL and worked in the tested games.
+
+However, an additional manual configuration was necessary:
+
+- The Dreamcast L and R controls had to be manually mapped to the PlayStation controller's L1 and R1 buttons.
+- The automatic controller configuration did not assign these two buttons.
+- Some games require analog input, but the adapter's analog sticks did not work consistently in every test.
+
+Therefore, system-level controller recognition does not guarantee that every button and axis will be automatically configured in the emulator.
+
+### BIOS and startup
+
+Marvel vs. Capcom 2 was started using REIOS, without an external BIOS.
+
+Observed messages:
+
+```text
+Did not load BIOS, using reios
+REIOS: Booting up
+```
+
+### Testing limitations
+
+These results apply to the specific hardware and games tested. They do not guarantee compatibility with the entire Dreamcast, Naomi, or Atomiswave libraries.
+
+No systematic performance benchmarks were performed.
 
 ## 12. Conclusion
 
 Flycast 2.7 was successfully compiled, installed, and executed natively on Mageia 10 using OpenGL ES 2.0 on a computer whose traditional OpenGL implementation is limited to version 2.1.
+
+The tests demonstrated that the GLES2 rendering path makes it possible to run Dreamcast games on this older hardware, with satisfactory results in most of the tested titles.
+
+The main limitations observed were performance in some games, occasional audio issues, and controller analog-input configuration.
 
 This result demonstrates why alternative rendering paths are worth investigating before considering older computers unusable due to OpenGL version limitations.
 
@@ -208,210 +549,3 @@ This result demonstrates why alternative rendering paths are worth investigating
 ---
 
 **Tested hardware:** Semp Toshiba STI IS 1412 / Intel GMA 4500M / Pentium Dual-Core T4300.
-
----
-
-# 🇧🇷 Português
-
-## 1. Sobre o projeto
-
-Este projeto documenta a compilação e execução do emulador [Flycast](https://github.com/flyinghead/flycast), versão 2.7, utilizando OpenGL ES 2.0 em um notebook antigo com GPU Intel GMA 4500M.
-
-O objetivo é demonstrar uma alternativa para computadores que possuem limitações na implementação tradicional do OpenGL, mas oferecem suporte a OpenGL ES 2.0.
-
-**Importante:** este é um relato de experiência e um procedimento testado em hardware específico. Os resultados podem variar conforme o equipamento, o driver gráfico e o sistema operacional.
-
-## 2. Hardware utilizado
-
-| Componente | Especificação |
-|---|---|
-| Notebook | Semp Toshiba STI IS 1412 |
-| Placa-mãe | R40IIx Rev. 0.2 |
-| Chipset | Intel GL40 |
-| Processador | Intel Pentium Dual-Core T4300 |
-| Frequência | 2,10 GHz |
-| Núcleos / threads | 2 / 2 |
-| Memória RAM | 4 GB |
-| Armazenamento | SSD |
-| GPU | Intel GMA 4500M |
-| Sistema operacional | Mageia 10 x86_64 |
-| Driver gráfico | Mesa / Crocus |
-
-## 3. Recursos gráficos
-
-Características observadas no equipamento:
-
-- OpenGL 2.1.
-- OpenGL ES 2.0.
-- GLSL 1.20.
-- GLSL ES 1.0.16.
-- Renderização direta e acelerada por hardware.
-
-O objetivo foi utilizar o caminho de renderização GLES2 do Flycast, em vez de depender de recursos mais recentes do OpenGL tradicional.
-
-## 4. Obtenção do código-fonte
-
-Foi utilizada a versão 2.7 do projeto:
-
-```bash
-mkdir -p ~/projetos
-cd ~/projetos
-
-git clone --branch v2.7 --depth 1 --recurse-submodules \
-  https://github.com/flyinghead/flycast.git flycast-gles2
-
-cd flycast-gles2
-```
-
-Verifique a versão:
-
-```bash
-git describe --tags --always
-```
-
-Resultado esperado:
-
-```text
-v2.7
-```
-
-## 5. Configuração da compilação
-
-A configuração utilizada no CMake foi:
-
-```bash
-cmake -S . -B build-gles2 \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DUSE_GLES2=ON \
-  -DUSE_OPENGL=ON \
-  -DUSE_VULKAN=OFF \
-  -DUSE_HOST_SDL=ON
-```
-
-Principais opções:
-
-- `USE_GLES2=ON`: habilita o caminho OpenGL ES 2.0.
-- `USE_OPENGL=ON`: habilita o suporte ao renderizador OpenGL.
-- `USE_VULKAN=OFF`: desabilita Vulkan.
-- `USE_HOST_SDL=ON`: utiliza SDL como plataforma de execução.
-
-## 6. Compilação
-
-Como o equipamento possui 4 GB de RAM, foi utilizada compilação com dois processos:
-
-```bash
-cmake --build build-gles2 --target flycast -j2
-```
-
-A compilação foi concluída com sucesso.
-
-## 7. Problema específico com librhash
-
-Durante os testes de configuração, foi identificado um problema de incompatibilidade de instruções de CPU com uma versão do pacote `lib64rhash1` do Mageia.
-
-A versão anterior utilizava instruções SSE4.1, não suportadas pelo Pentium Dual-Core T4300.
-
-A solução encontrada neste ambiente foi instalar a revisão corrigida:
-
-```text
-lib64rhash1-1.4.6-2.mga10
-```
-
-Essa revisão desabilitou as extensões SSE problemáticas.
-
-**Observação:** essa solução é específica do ambiente Mageia testado e não representa uma dependência universal do Flycast.
-
-## 8. Execução e verificação do renderizador
-
-Após a compilação:
-
-```bash
-./build-gles2/flycast
-```
-
-O programa iniciou corretamente e apresentou:
-
-```text
-OpenGL ES version 2.0
-Vendor 'Intel'
-Renderer 'Mesa Mobile Intel® GM45 Express Chipset (CTG)'
-Version 'OpenGL ES 2.0 Mesa 26.2.8'
-```
-
-Essa saída confirma a criação de um contexto OpenGL ES 2.0 no equipamento testado.
-
-A identificação apresentada pelo Mesa é a identificação do renderizador gráfico; o chipset físico informado para o notebook é Intel GL40.
-
-## 9. Instalação nativa
-
-A instalação foi realizada no diretório pessoal:
-
-```bash
-cmake --install build-gles2 --prefix "$HOME/.local"
-```
-
-Executável instalado:
-
-```text
-~/.local/bin/flycast
-```
-
-O processo também instalou o lançador do menu de aplicativos, ícones, arquivos de metadados e documentação.
-
-## 10. Ajuste do tamanho da janela
-
-O arquivo de configuração utilizado é:
-
-```text
-~/.config/flycast/emu.cfg
-```
-
-Configuração testada:
-
-```ini
-[window]
-fullscreen = no
-height = 480
-left = 219
-maximized = no
-top = 282
-width = 640
-```
-
-Essa configuração inicia o emulador em uma janela de 640 × 480 pixels.
-
-A tecla F11 permite alternar entre janela e tela cheia.
-
-## 11. Testes realizados
-
-Foi utilizado o jogo Marvel vs. Capcom 2.
-
-Resultados observados:
-
-- Interface gráfica iniciando corretamente.
-- Renderizador OpenGL ES 2.0 inicializado.
-- Imagem do jogo apresentada.
-- Áudio funcionando.
-- Controle USB reconhecido e funcionando.
-- Jogo iniciado com REIOS, sem BIOS externa.
-
-Controle utilizado: adaptador USB Dual PSX, reconhecido pelo sistema como ShanWan Twin USB Joystick.
-
-**Limitação dos testes:** o funcionamento foi confirmado com esse jogo e equipamento. Não foram testados todos os jogos de Dreamcast, Naomi e Atomiswave.
-
-## 12. Conclusão
-
-Foi possível compilar, instalar e executar o Flycast 2.7 nativamente no Mageia 10, utilizando OpenGL ES 2.0 em um computador cuja implementação tradicional de OpenGL é limitada à versão 2.1.
-
-O resultado demonstra que vale a pena investigar caminhos alternativos de renderização antes de descartar computadores antigos devido às limitações de versões do OpenGL.
-
-## Créditos
-
-- [Flycast](https://github.com/flyinghead/flycast)
-- [Mageia Linux](https://www.mageia.org/)
-- [Mesa 3D](https://mesa3d.org/)
-
-  ---
-
-
-**Documentation language:** Portuguese and English.
