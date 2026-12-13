@@ -258,7 +258,104 @@ Os resultados apresentados correspondem ao equipamento e aos jogos testados. Nã
 
 Também não foram realizados benchmarks sistemáticos de desempenho.
 
-## 12. Conclusão
+
+## 12. Testes adicionais e suporte MIL-CD
+
+Além dos 28 jogos relacionados anteriormente, foram realizados testes
+adicionais com títulos de Dreamcast e Atomiswave utilizando imagens CHD.
+
+### Jogos adicionais testados
+
+| Jogo | Plataforma | Resultado |
+|---|---|---|
+| Breakers (USA Japan) (Unl) | Dreamcast — MIL-CD | Funcionamento confirmado em CHD |
+| Metal Slug 6 | Atomiswave | Funcionamento confirmado em CHD |
+| The King of Fighters Neowave | Atomiswave | Funcionamento confirmado em CHD |
+| Capcom vs. SNK 2 | Dreamcast | Funcionamento confirmado em CHD convertido de GDI |
+
+### Correção de leitura de CHDs MIL-CD
+
+Durante os testes, foi identificado um problema no carregamento de
+determinados arquivos CHD de jogos MIL-CD.
+
+O arquivo CHD de *Breakers (USA Japan) (Unl)* passava pela verificação
+do `chdman`, mas não era carregado corretamente pelo Flycast v2.7.
+O carregamento apresentava uma mensagem relacionada a subtipo ou
+pré/pós-intervalo não suportado.
+
+A correção foi baseada na implementação oficial do Flycast:
+
+- Commit original: [0abac3465dc9547dca5f30f3352fee10b67e34b2](https://github.com/flyinghead/flycast/commit/0abac3465dc9547dca5f30f3352fee10b67e34b2).
+- Arquivos envolvidos: `core/imgread/chd.cpp` e `core/imgread/cue.cpp`.
+- Alterações relacionadas ao tratamento de pregaps, sessões MIL-CD,
+  troca de bytes de áudio e contabilização dos intervalos entre sessões.
+
+A alteração foi aplicada à base Flycast v2.7, preservando a configuração
+de compilação OpenGL ES 2.0 utilizada neste projeto.
+
+O patch disponibilizado neste repositório contém somente as alterações
+nesses dois arquivos. Não inclui arquivos de compilação nem o código
+completo do Flycast.
+
+### Aplicação do patch
+
+Com o código-fonte oficial do Flycast v2.7 já obtido, execute na raiz
+do repositório do Flycast. Ajuste o caminho de PATCH para a localização do arquivo baixado:
+
+```bash
+PATCH="/caminho/para/flycast-gles2-legacy/patches/flycast-v2.7-mil-cd-pregaps.patch"
+
+git apply --check "$PATCH"
+git apply "$PATCH"
+```
+
+O patch também pode ser consultado diretamente em:
+
+`patches/flycast-v2.7-mil-cd-pregaps.patch`
+
+### Resultado da validação
+
+Após aplicar a correção:
+
+- O Flycast foi recompilado com sucesso.
+- A configuração OpenGL ES 2.0 foi mantida.
+- O executável recompilado foi instalado e verificado.
+- *Breakers (USA Japan) (Unl)* passou a carregar e funcionar normalmente
+  a partir do CHD.
+- A aplicação do patch foi verificada em uma cópia limpa da versão v2.7,
+  sem conflitos.
+
+Este teste confirma o funcionamento do caso MIL-CD utilizado na
+validação. Não representa uma garantia de compatibilidade com todos
+os jogos MIL-CD existentes.
+
+### Capturas de tela
+
+As imagens abaixo registram a interface e alguns dos jogos utilizados
+nos testes deste projeto.
+
+![Seleção de jogos do Flycast](images/flycast-game-list.png)
+
+*Interface do Flycast e seleção de jogos.*
+
+![Breakers MIL-CD](images/breakers-mil-cd.png)
+
+*Breakers (USA Japan) (Unl), utilizado para validar a correção MIL-CD.*
+
+![Metal Slug 6](images/metal-slug-6.png)
+
+*Metal Slug 6 — Atomiswave.*
+
+![The King of Fighters Neowave](images/kof-neowave.png)
+
+*The King of Fighters Neowave — Atomiswave.*
+
+![Capcom vs. SNK 2](images/capcom-vs-snk2.png)
+
+*Capcom vs. SNK 2 — Dreamcast.*
+
+
+## 13. Conclusão
 
 Foi possível compilar, instalar e executar o Flycast 2.7 nativamente no Mageia 10, utilizando OpenGL ES 2.0 em um computador cuja implementação tradicional de OpenGL é limitada à versão 2.1.
 
@@ -530,7 +627,102 @@ These results apply to the specific hardware and games tested. They do not guara
 
 No systematic performance benchmarks were performed.
 
-## 12. Conclusion
+
+## 12. Additional testing and MIL-CD support
+
+In addition to the 28 games listed previously, further tests were
+performed with Dreamcast and Atomiswave titles using CHD images.
+
+### Additional tested games
+
+| Game | Platform | Result |
+|---|---|---|
+| Breakers (USA Japan) (Unl) | Dreamcast — MIL-CD | Successfully tested in CHD format |
+| Metal Slug 6 | Atomiswave | Successfully tested in CHD format |
+| The King of Fighters Neowave | Atomiswave | Successfully tested in CHD format |
+| Capcom vs. SNK 2 | Dreamcast | Successfully tested in CHD converted from GDI |
+
+### MIL-CD CHD loading fix
+
+During testing, a loading problem was identified with certain
+MIL-CD game images stored in CHD format.
+
+The CHD image of *Breakers (USA Japan) (Unl)* passed `chdman`
+verification but could not be loaded correctly by Flycast v2.7.
+The emulator displayed an error related to unsupported subtype
+or pre/post-gap data.
+
+The fix was based on the official Flycast implementation:
+
+- Original commit: [0abac3465dc9547dca5f30f3352fee10b67e34b2](https://github.com/flyinghead/flycast/commit/0abac3465dc9547dca5f30f3352fee10b67e34b2).
+- Modified files: `core/imgread/chd.cpp` and `core/imgread/cue.cpp`.
+- Changes address pregap handling, MIL-CD sessions, audio byte swapping,
+  and gap accounting between sessions.
+
+The change was applied to the Flycast v2.7 source base while preserving
+the OpenGL ES 2.0 build configuration used in this project.
+
+The patch provided in this repository contains only the changes to
+those two source files. It does not include build files or the complete
+Flycast source code.
+
+### Applying the patch
+
+After obtaining the official Flycast v2.7 source code, run the
+following commands from the Flycast repository root. Adjust PATCH to the location of the downloaded file:
+
+```bash
+PATCH="/caminho/para/flycast-gles2-legacy/patches/flycast-v2.7-mil-cd-pregaps.patch"
+
+git apply --check "$PATCH"
+git apply "$PATCH"
+```
+
+The patch is also available at:
+
+`patches/flycast-v2.7-mil-cd-pregaps.patch`
+
+### Validation results
+
+After applying the fix:
+
+- Flycast was successfully rebuilt.
+- The OpenGL ES 2.0 configuration was preserved.
+- The rebuilt executable was installed and verified.
+- *Breakers (USA Japan) (Unl)* loaded and ran successfully from CHD.
+- Patch application was checked against a clean v2.7 source tree
+  without conflicts.
+
+This test confirms the MIL-CD case used for validation. It does not
+guarantee compatibility with every existing MIL-CD game.
+
+### Screenshots
+
+The following images document the emulator interface and some of the
+games tested in this project.
+
+![Flycast game selection](images/flycast-game-list.png)
+
+*Flycast interface and game selection.*
+
+![Breakers MIL-CD](images/breakers-mil-cd.png)
+
+*Breakers (USA Japan) (Unl), used to validate the MIL-CD fix.*
+
+![Metal Slug 6](images/metal-slug-6.png)
+
+*Metal Slug 6 — Atomiswave.*
+
+![The King of Fighters Neowave](images/kof-neowave.png)
+
+*The King of Fighters Neowave — Atomiswave.*
+
+![Capcom vs. SNK 2](images/capcom-vs-snk2.png)
+
+*Capcom vs. SNK 2 — Dreamcast.*
+
+
+## 13. Conclusion
 
 Flycast 2.7 was successfully compiled, installed, and executed natively on Mageia 10 using OpenGL ES 2.0 on a computer whose traditional OpenGL implementation is limited to version 2.1.
 
